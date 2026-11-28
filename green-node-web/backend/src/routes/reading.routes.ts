@@ -1,49 +1,52 @@
 import { Router } from 'express';
-import { ReadingController } from '../controllers/reading.controller.js';
+import * as TelemetryController from '../controllers/telemetry.controller.js';
+import * as CompanyController from '../controllers/company.controller.js';
+import * as GreenhouseController from '../controllers/greenhouse.controller.js';
+import * as DeviceController from '../controllers/device.controller.js';
+import * as LogController from '../controllers/log.controller.js';
 
 const router = Router();
 
 // Sensor readings ingestion (Strict registration gatekeeper)
-// Both dedicated device URL (/api/devices/:deviceId/readings) and legacy (/api/readings) supported
-router.post('/devices/:deviceId/readings', ReadingController.createReading);
-router.post('/readings/:deviceId', ReadingController.createReading);
-router.post('/readings', ReadingController.createReading);
-router.post('/readings/batch', ReadingController.createBatchReadings);
+router.post('/devices/:deviceId/readings', TelemetryController.createReading);
+router.post('/readings/:deviceId', TelemetryController.createReading);
+router.post('/readings', TelemetryController.createReading);
+router.post('/readings/batch', TelemetryController.createBatchReadings);
 
 // Sensor readings queries
-router.get('/readings', ReadingController.getReadings);
-router.get('/readings/latest', ReadingController.getLatestReading);
-router.get('/readings/stats', ReadingController.getStats);
+router.get('/readings', TelemetryController.getReadings);
+router.get('/readings/latest', TelemetryController.getLatestReading);
+router.get('/readings/stats', TelemetryController.getStats);
 
 // Company management
-router.post('/companies', ReadingController.createCompany);
-router.get('/companies', ReadingController.getCompanies);
-router.get('/companies/:companyId', ReadingController.getCompanyById);
+router.post('/companies', CompanyController.createCompany);
+router.get('/companies', CompanyController.getCompanies);
+router.get('/companies/:companyId', CompanyController.getCompanyById);
 
 // Greenhouse hierarchy management (under registered Company)
-router.post('/greenhouses', ReadingController.createGreenhouse);
-router.get('/greenhouses', ReadingController.getGreenhouses);
-router.get('/greenhouses/:greenhouseId/overview', ReadingController.getGreenhouseOverview);
-router.post('/greenhouses/:greenhouseId/assign', ReadingController.assignDeviceToGreenhouse);
+router.post('/greenhouses', GreenhouseController.createGreenhouse);
+router.get('/greenhouses', GreenhouseController.getGreenhouses);
+router.get('/greenhouses/:greenhouseId/overview', GreenhouseController.getGreenhouseOverview);
+router.post('/greenhouses/:greenhouseId/assign', GreenhouseController.assignDeviceToGreenhouse);
 
-// Device registration & metadata (Provisioning ESPs with UUID + Greenhouse)
-router.post('/devices', ReadingController.registerDevice);
-router.get('/devices', ReadingController.getDevices);
-router.get('/devices/:deviceId', ReadingController.getDeviceById);
-router.put('/devices/:deviceId', ReadingController.updateDevice);
-router.delete('/devices/:deviceId', ReadingController.deleteDevice);
+// Device registration & metadata
+router.post('/devices', DeviceController.registerDevice);
+router.get('/devices', DeviceController.getDevices);
+router.get('/devices/:deviceId', DeviceController.getDeviceById);
+router.put('/devices/:deviceId', DeviceController.updateDevice);
+router.delete('/devices/:deviceId', DeviceController.deleteDevice);
 
 // ESP Health & Liveness Checking
-router.post('/devices/:deviceId/heartbeat', ReadingController.recordHeartbeat); // ESP reports it is alive
-router.get('/devices/:deviceId/health', ReadingController.getDeviceHealth);     // Check whether ESP is ON or OFF
-router.get('/devices/:deviceId/ping', ReadingController.pingDevice);           // Active HTTP probe to ESP
-router.post('/devices/:deviceId/ping', ReadingController.pingDevice);          // Active HTTP probe to ESP
+router.post('/devices/:deviceId/heartbeat', DeviceController.recordHeartbeat);
+router.get('/devices/:deviceId/health', DeviceController.getDeviceHealth);
+router.get('/devices/:deviceId/ping', DeviceController.pingDevice);
+router.post('/devices/:deviceId/ping', DeviceController.pingDevice);
 
 // Database Reset & Initialize First Node
-router.post('/reset', ReadingController.resetDatabase);
+router.post('/reset', DeviceController.resetDatabase);
 
-// System & Sensor Logs (Auto-saved in MongoDB)
-router.get('/logs', ReadingController.getLogs);
-router.delete('/logs', ReadingController.clearLogs);
+// System & Sensor Logs
+router.get('/logs', LogController.getLogs);
+router.delete('/logs', LogController.clearLogs);
 
 export default router;

@@ -1,17 +1,25 @@
 # 🌐 Green Node - Web & Cloud Application Suite
 
-This directory contains the web applications for the Green Node IoT platform, separated into independent backend and frontend services:
+This directory contains the web applications for the Green Node IoT platform, separated into modular backend and frontend services:
 
 ```text
 green-node-web/
-├── backend/                                   <-- Express REST API, MongoDB & WebSockets (Render)
+├── backend/                                   <-- Express 5 REST API, MongoDB & WebSockets (Render)
 │   ├── README.md                              <-- Backend setup, MongoDB & API docs
 │   ├── package.json
 │   ├── tsconfig.json
 │   ├── docker-compose.yml
 │   ├── .env.example
 │   ├── scripts/                               <-- Telemetry node simulator (simulate_node.ts)
-│   └── src/                                   <-- Server entry, schemas, models & routes
+│   ├── tests/                                 <-- Node test suite (mongodb-memory-server)
+│   └── src/
+│       ├── app.ts                             <-- Express + WS entry, CORS, errorMiddleware
+│       ├── controllers/                       <-- Domain controllers (company, greenhouse, device, telemetry, log, hubCommand)
+│       ├── services/                          <-- Domain services + ReadingService facade
+│       ├── routes/                            <-- Route composition (reading, health, hubCommand)
+│       ├── schemas/                           <-- Zod request validation schemas
+│       ├── models/                            <-- Mongoose models
+│       └── utils/                             <-- Centralized AppError/asyncHandler & deviceHealth
 │
 └── frontend/                                  <-- Next.js 14 Telemetry Dashboard (Vercel)
     ├── README.md                              <-- Next.js setup & Vercel deployment guide
@@ -19,7 +27,24 @@ green-node-web/
     ├── tailwind.config.ts
     ├── .env.example
     ├── .env.local
-    └── src/                                   <-- Next.js App Router, AuthContext, & Apple-style UI
+    └── src/
+        ├── app/                               <-- Next.js App Router pages (page.tsx orchestrator, analytics, registers, settings, login)
+        ├── hooks/                             <-- useGreenhouseDashboard, useTelemetrySocket (exponential backoff WS)
+        ├── lib/                               <-- http.ts (unified request<T> + ApiError), api/* domain modules, deviceMeta.ts
+        ├── components/                        <-- AppShell & dashboard/* modular UI components
+        └── context/AuthContext.tsx
+```
+
+---
+
+## 🧪 Local Verification
+
+```bash
+# Backend typecheck + tests (uses mongodb-memory-server automatically when MONGODB_URI is unset)
+cd green-node-web/backend && npx tsc --noEmit && npm test
+
+# Frontend typecheck + lint + production build
+cd green-node-web/frontend && npx tsc --noEmit && npm run lint && npm run build
 ```
 
 ---

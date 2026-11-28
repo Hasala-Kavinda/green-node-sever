@@ -16,6 +16,7 @@ import readingRoutes from './routes/reading.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import hubCommandRoutes from './routes/hubCommand.routes.js';
 import { swaggerDocument } from './swagger/openapi.js';
+import { errorMiddleware } from './utils/errors.js';
 
 function getLocalIpAddresses(): string[] {
   const nets = os.networkInterfaces();
@@ -97,13 +98,7 @@ app.use('/api', (_req, res) => {
 });
 
 // Global Error Handler
-app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Unhandled Application Error:', err);
-  res.status(500).json({
-    success: false,
-    error: err.message || 'Internal Server Error'
-  });
-});
+app.use(errorMiddleware);
 
 // Start Server
 async function startServer() {
