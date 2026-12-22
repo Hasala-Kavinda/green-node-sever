@@ -12,6 +12,7 @@ import { isAllowedCorsOrigin } from './config/cors.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { initWebSocketServer } from './services/websocket.service.js';
 import { startDeviceStatusMonitor } from './services/deviceStatusMonitor.service.js';
+import { startRenderKeepAlive } from './services/renderKeepAlive.service.js';
 import readingRoutes from './routes/reading.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import hubCommandRoutes from './routes/hubCommand.routes.js';
@@ -42,6 +43,7 @@ const publicDir = fs.existsSync(path.join(__dirname, 'public'))
 const app = express();
 const server = http.createServer(app);
 let stopDeviceStatusMonitor: (() => void) | null = null;
+let stopRenderKeepAlive: (() => void) | null = null;
 
 // Initialize WebSockets
 initWebSocketServer(server);
@@ -115,6 +117,7 @@ async function startServer() {
       console.log(`📡 WebSocket Path:  ws://localhost:${config.port}/ws`);
       console.log(`📖 API Docs:        http://localhost:${config.port}/docs`);
       console.log(`🏥 Health Check:    http://localhost:${config.port}/api/health`);
+      stopRenderKeepAlive = startRenderKeepAlive(process.env.RENDER_EXTERNAL_URL);
       if (lanIps.length > 0) {
         lanIps.forEach(ip => {
           console.log(`📶 ESP Ingestion:   http://${ip}:${config.port}/api/readings`);
@@ -132,6 +135,7 @@ async function startServer() {
 const handleShutdown = async (signal: string) => {
   console.log(`\nReceived ${signal}. Shutting down gracefully...`);
   stopDeviceStatusMonitor?.();
+  stopRenderKeepAlive?.();
   server.close(async () => {
     await disconnectDatabase();
     console.log('Server and database connections closed. Bye!');

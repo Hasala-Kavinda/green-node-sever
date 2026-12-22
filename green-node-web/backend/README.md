@@ -30,6 +30,15 @@ Monitors and processes core environmental metrics:
 
 ## 🛠️ Getting Started
 
+### Keeping a Render Free Web Service awake
+
+Render spins down a Free web service after 15 minutes without inbound traffic. When
+`RENDER_EXTERNAL_URL` is available, the backend sends a request to its lightweight
+`/api/keep-alive` endpoint every 10 minutes, leaving a 5-minute buffer. This is a
+best-effort workaround: Render can restart services at any time, and its documentation
+notes that services initiating unusually high volumes of public internet traffic may be
+suspended. For reliable always-on availability, use a paid instance.
+
 ### 1. Installation
 ```bash
 npm install
