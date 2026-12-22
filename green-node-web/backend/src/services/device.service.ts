@@ -32,34 +32,39 @@ export class DeviceService {
           (device.moduleCategory === 'actuator' || device.sensorType === 'actuator') &&
           device.ipAddress
         ) {
-          const host =
-            device.ipAddress.includes(':') && !device.ipAddress.startsWith('[')
-              ? `[${device.ipAddress}]`
-              : device.ipAddress;
-          let isReachable = false;
-
-          try {
-            const response = await fetch(`http://${host}:${device.port || 80}/health`, {
-              method: 'GET',
-              headers: { Accept: 'application/json, text/plain, */*' },
-              signal: AbortSignal.timeout(2500)
-            });
-            isReachable = response.ok;
-          } catch {
-            isReachable = false;
-          }
-
-          if (isReachable) {
+          if (computeDeviceHealth(device).isOnline) {
             this.actuatorProbeFailures.delete(device.deviceId);
             status = 'online';
-            lastSeen = new Date();
           } else {
-            const previousFailures =
-              this.actuatorProbeFailures.get(device.deviceId) ??
-              (device.status === 'offline' ? 3 : device.status === 'warning' ? 1 : 0);
-            const failures = previousFailures + 1;
-            this.actuatorProbeFailures.set(device.deviceId, failures);
-            status = failures >= 3 ? 'offline' : 'warning';
+            const host =
+              device.ipAddress.includes(':') && !device.ipAddress.startsWith('[')
+                ? `[${device.ipAddress}]`
+                : device.ipAddress;
+            let isReachable = false;
+
+            try {
+              const response = await fetch(`http://${host}:${device.port || 80}/health`, {
+                method: 'GET',
+                headers: { Accept: 'application/json, text/plain, */*' },
+                signal: AbortSignal.timeout(2500)
+              });
+              isReachable = response.ok;
+            } catch {
+              isReachable = false;
+            }
+
+            if (isReachable) {
+              this.actuatorProbeFailures.delete(device.deviceId);
+              status = 'online';
+              lastSeen = new Date();
+            } else {
+              const previousFailures =
+                this.actuatorProbeFailures.get(device.deviceId) ??
+                (device.status === 'offline' ? 3 : device.status === 'warning' ? 1 : 0);
+              const failures = previousFailures + 1;
+              this.actuatorProbeFailures.set(device.deviceId, failures);
+              status = failures >= 3 ? 'offline' : 'warning';
+            }
           }
         } else {
           this.actuatorProbeFailures.delete(device.deviceId);

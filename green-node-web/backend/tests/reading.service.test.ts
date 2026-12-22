@@ -47,6 +47,38 @@ test('new devices remain offline until they report a heartbeat', async () => {
   assert.equal(health?.lastSeen, undefined);
 });
 
+test('a fresh actuator heartbeat keeps it online when the direct health probe is unavailable', async () => {
+  const deviceId = 'c6a2f0c2-7a8a-4a14-9e90-d5fd3ec16608';
+  await Device.create({
+    deviceId,
+    moduleCategory: 'actuator',
+    sensorType: 'actuator',
+    ipAddress: '192.0.2.10',
+    status: 'offline',
+    lastSeen: new Date(Date.now() - 15_000)
+  });
+
+  const originalFetch = globalThis.fetch;
+  let probeCount = 0;
+  globalThis.fetch = async () => {
+    probeCount++;
+    return new Response(null, { status: 503 });
+  };
+
+  try {
+    await ReadingService.refreshDeviceStatuses();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  const updatedDevice = await Device.findOne({ deviceId }).lean();
+  const health = await ReadingService.getDeviceHealth(deviceId);
+  assert.equal(probeCount, 0);
+  assert.equal(updatedDevice?.status, 'online');
+  assert.equal(health?.status, 'online');
+  assert.equal(health?.isOnline, true);
+});
+
 test('saveBatchReadings updates the latest state for every device in a mixed batch', async () => {
   const firstDeviceId = 'c6a2f0c2-7a8a-4a14-9e90-d5fd3ec16601';
   const secondDeviceId = 'c6a2f0c2-7a8a-4a14-9e90-d5fd3ec16602';
