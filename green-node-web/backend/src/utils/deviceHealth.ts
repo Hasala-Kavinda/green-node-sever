@@ -20,9 +20,14 @@ export function computeDeviceHealth(device: {
   const secondsSinceLastSeen = Math.max(0, Math.floor((now - lastSeenTime) / 1000));
   const timeout = device.heartbeatTimeoutSeconds || 60;
 
+  const isActuator =
+    device.moduleCategory === 'actuator' || device.sensorType === 'actuator';
+  const hasRecentHeartbeat = secondsSinceLastSeen <= timeout;
+
   if (
-    (device.moduleCategory === 'actuator' || device.sensorType === 'actuator') &&
+    isActuator &&
     device.ipAddress &&
+    !hasRecentHeartbeat &&
     (device.status === 'warning' || device.status === 'offline')
   ) {
     return {
@@ -35,7 +40,7 @@ export function computeDeviceHealth(device: {
   let status: 'online' | 'warning' | 'offline' = 'online';
   let isOnline = false;
 
-  if (secondsSinceLastSeen <= timeout) {
+  if (hasRecentHeartbeat) {
     status = 'online';
     isOnline = true;
   } else if (secondsSinceLastSeen <= timeout * 3) {
