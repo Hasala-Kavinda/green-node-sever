@@ -1,0 +1,5 @@
+ts	id	event	commit	hash	note	result
+2026-11-28T11:14:03Z	arch-properties	add	95407c0	c4561741b5b9c55a	WebSocket backoff is bounded, DashboardPage is under 350 lines, and AppError/ZodError middleware is present	unchecked
+2026-11-28T11:14:03Z	arch-properties	run	95407c0	c4561741b5b9c55a	exit 0, 0.1 s	holds
+2026-11-28T11:14:21Z	arch-properties	run	95407c0	c4561741b5b9c55a	exit 0, 0.1 s	holds
+2026-11-28T11:14:42Z	arch-properties	run	95407c0	c4561741b5b9c55a	exit 0, 0.1 s	holds

@@ -12,10 +12,12 @@ import { isAllowedCorsOrigin } from './config/cors.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { initWebSocketServer } from './services/websocket.service.js';
 import { startDeviceStatusMonitor } from './services/deviceStatusMonitor.service.js';
+import { startRenderKeepAlive } from './services/renderKeepAlive.service.js';
 import readingRoutes from './routes/reading.routes.js';
 import healthRoutes from './routes/health.routes.js';
 import hubCommandRoutes from './routes/hubCommand.routes.js';
 import { swaggerDocument } from './swagger/openapi.js';
+import { errorMiddleware } from './utils/errors.js';
 
 function getLocalIpAddresses(): string[] {
   const nets = os.networkInterfaces();
@@ -41,6 +43,7 @@ const publicDir = fs.existsSync(path.join(__dirname, 'public'))
 const app = express();
 const server = http.createServer(app);
 let stopDeviceStatusMonitor: (() => void) | null = null;
+let stopRenderKeepAlive: (() => void) | null = null;
 
 // Initialize WebSockets
 initWebSocketServer(server);
@@ -97,13 +100,7 @@ app.use('/api', (_req, res) => {
 });
 
 // Global Error Handler
-app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error('Unhandled Application Error:', err);
-  res.status(500).json({
-    success: false,
-    error: err.message || 'Internal Server Error'
-  });
-});
+app.use(errorMiddleware);
 
 // Start Server
 async function startServer() {
@@ -120,6 +117,7 @@ async function startServer() {
       console.log(`📡 WebSocket Path:  ws://localhost:${config.port}/ws`);
       console.log(`📖 API Docs:        http://localhost:${config.port}/docs`);
       console.log(`🏥 Health Check:    http://localhost:${config.port}/api/health`);
+      stopRenderKeepAlive = startRenderKeepAlive(process.env.RENDER_EXTERNAL_URL);
       if (lanIps.length > 0) {
         lanIps.forEach(ip => {
           console.log(`📶 ESP Ingestion:   http://${ip}:${config.port}/api/readings`);
@@ -137,6 +135,7 @@ async function startServer() {
 const handleShutdown = async (signal: string) => {
   console.log(`\nReceived ${signal}. Shutting down gracefully...`);
   stopDeviceStatusMonitor?.();
+  stopRenderKeepAlive?.();
   server.close(async () => {
     await disconnectDatabase();
     console.log('Server and database connections closed. Bye!');

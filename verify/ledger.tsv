@@ -1,0 +1,2 @@
+id	kind	property	covers	covers_hash	command	level	red	status	checked_at	commit	ran_hash
+arch-properties	invariant	WebSocket backoff is bounded, DashboardPage is under 350 lines, and AppError/ZodError middleware is present	green-node-web/backend/src/utils/errors.ts,green-node-web/frontend/src/hooks/useTelemetrySocket.ts,green-node-web/frontend/src/app/page.tsx	c4561741b5b9c55a	node verify/check.mjs	sampled	verify/red/arch-properties.txt	holds	2026-11-28T11:14:42Z	95407c0	c4561741b5b9c55a
